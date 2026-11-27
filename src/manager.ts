@@ -2587,6 +2587,9 @@ class Manager extends EventEmitter implements types.EventsMixin {
 
     const { table, policy } = await this.getQueueCache(name)
 
+    // No job matches an empty allowGroups. The statement would read every pending job to find that out.
+    if (options.allowGroups?.length === 0) return []
+
     const fetchOptions = {
       ...options,
       schema: this.config.schema,

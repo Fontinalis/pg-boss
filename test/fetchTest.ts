@@ -257,4 +257,59 @@ describe('fetch', function () {
     expect(sqlStatements.length).toBe(1)
     expect(sqlStatements[0]).toContain(`start_after <= ${ctx.schema}.job_now()`)
   })
+
+  describe('allowGroups', function () {
+    async function sendGrouped (groups: (string | null)[]) {
+      for (const id of groups) {
+        await ctx.boss!.send(ctx.schema, { id }, id == null ? {} : { group: { id } })
+      }
+    }
+
+    it('fetches only jobs in the listed groups', async function () {
+      ctx.boss = await helper.start(ctx.bossConfig)
+      await sendGrouped(['a', 'b', 'c', 'a'])
+
+      const jobs = await ctx.boss.fetch(ctx.schema, { batchSize: 10, allowGroups: ['a', 'b'], includeMetadata: true })
+
+      expect(jobs.map(j => j.groupId).sort()).toEqual(['a', 'a', 'b'])
+    })
+
+    it('does not fetch jobs without a group', async function () {
+      ctx.boss = await helper.start(ctx.bossConfig)
+      await sendGrouped([null, 'a'])
+
+      const jobs = await ctx.boss.fetch(ctx.schema, { batchSize: 10, allowGroups: ['a'], includeMetadata: true })
+
+      expect(jobs.map(j => j.groupId)).toEqual(['a'])
+    })
+
+    it('fetches nothing with an empty list', async function () {
+      ctx.boss = await helper.start(ctx.bossConfig)
+      await sendGrouped(['a', null])
+
+      expect(await ctx.boss.fetch(ctx.schema, { batchSize: 10, allowGroups: [] })).toEqual([])
+
+      const jobs = await ctx.boss.fetch(ctx.schema, { batchSize: 10 })
+      expect(jobs.length).toBe(2)
+    })
+
+    it('excludes a group that is also in ignoreGroups', async function () {
+      ctx.boss = await helper.start(ctx.bossConfig)
+      await sendGrouped(['a', 'b'])
+
+      const jobs = await ctx.boss.fetch(ctx.schema, { batchSize: 10, allowGroups: ['a', 'b'], ignoreGroups: ['b'], includeMetadata: true })
+
+      expect(jobs.map(j => j.groupId)).toEqual(['a'])
+    })
+
+    it('rejects a value that is not a list of non-empty strings', async function () {
+      ctx.boss = await helper.start(ctx.bossConfig)
+
+      // @ts-expect-error
+      await expect(ctx.boss.fetch(ctx.schema, { allowGroups: 'a' })).rejects.toThrow('allowGroups must be an array of non-empty strings')
+      await expect(ctx.boss.fetch(ctx.schema, { allowGroups: [''] })).rejects.toThrow('allowGroups must be an array of non-empty strings')
+      // @ts-expect-error
+      await expect(ctx.boss.fetch(ctx.schema, { allowGroups: ['a', 1] })).rejects.toThrow('allowGroups must be an array of non-empty strings')
+    })
+  })
 })

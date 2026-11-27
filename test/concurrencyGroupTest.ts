@@ -613,6 +613,18 @@ describe('groupConcurrency', function () {
     expect(jobs.map(job => job.id)).toEqual([high])
   })
 
+  it('should apply groupConcurrency to the groups in allowGroups', async function () {
+    ctx.boss = await helper.start(ctx.bossConfig)
+
+    for (const id of ['a', 'a', 'a', 'b', 'c']) {
+      await ctx.boss.send(ctx.schema, null, { group: { id } })
+    }
+
+    const jobs = await ctx.boss.fetch(ctx.schema, { batchSize: 10, allowGroups: ['a', 'b'], groupConcurrency: 1, includeMetadata: true })
+
+    expect(jobs.map(job => job.groupId).sort()).toEqual(['a', 'b'])
+  })
+
   it('should validate groupConcurrency option in work', async function () {
     ctx.boss = await helper.start(ctx.bossConfig)
 

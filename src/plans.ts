@@ -2614,6 +2614,7 @@ interface FetchJobOptions {
   orderByCreatedOn?: boolean
   ignoreStartAfter?: boolean
   ignoreGroups?: string[] | null
+  allowGroups?: string[] | null
   groupConcurrency?: number | GroupConcurrencyConfig
   minPriority?: number
   maxPriority?: number
@@ -2622,6 +2623,7 @@ interface FetchJobOptions {
 interface FetchQueryParams {
   values: unknown[]
   ignoreGroupsParam: string
+  allowGroupsParam: string
   defaultGroupLimitParam: string
   tiersParam: string
   minPriorityParam: string
@@ -2629,8 +2631,9 @@ interface FetchQueryParams {
 }
 
 function buildFetchParams (options: FetchJobOptions): FetchQueryParams {
-  const { ignoreGroups, groupConcurrency, minPriority, maxPriority } = options
+  const { ignoreGroups, allowGroups, groupConcurrency, minPriority, maxPriority } = options
   const hasIgnoreGroups = ignoreGroups != null && ignoreGroups.length > 0
+  const hasAllowGroups = allowGroups != null
   const hasGroupConcurrency = groupConcurrency != null
   const hasMinPriority = minPriority != null
   const hasMaxPriority = maxPriority != null
@@ -2642,6 +2645,7 @@ function buildFetchParams (options: FetchJobOptions): FetchQueryParams {
   const values: unknown[] = []
   let paramIndex = 0
   let ignoreGroupsParam = ''
+  let allowGroupsParam = ''
   let defaultGroupLimitParam = ''
   let tiersParam = ''
   let minPriorityParam = ''
@@ -2651,6 +2655,12 @@ function buildFetchParams (options: FetchJobOptions): FetchQueryParams {
     paramIndex++
     ignoreGroupsParam = `$${paramIndex}::text[]`
     values.push(ignoreGroups)
+  }
+
+  if (hasAllowGroups) {
+    paramIndex++
+    allowGroupsParam = `$${paramIndex}::text[]`
+    values.push(allowGroups)
   }
 
   if (hasGroupConcurrency && groupConcurrencyConfig) {
@@ -2677,7 +2687,7 @@ function buildFetchParams (options: FetchJobOptions): FetchQueryParams {
     values.push(maxPriority)
   }
 
-  return { values, ignoreGroupsParam, defaultGroupLimitParam, tiersParam, minPriorityParam, maxPriorityParam }
+  return { values, ignoreGroupsParam, allowGroupsParam, defaultGroupLimitParam, tiersParam, minPriorityParam, maxPriorityParam }
 }
 
 /**
@@ -2703,6 +2713,7 @@ export function fetchNextJob (options: FetchJobOptions, noSkipLocked = false): S
   const singletonPolicy = policy === QUEUE_POLICIES.singleton || policy === QUEUE_POLICIES.stately
   const singletonFetch = limit > 1 && singletonPolicy
   const hasIgnoreGroups = options.ignoreGroups != null && options.ignoreGroups.length > 0
+  const hasAllowGroups = options.allowGroups != null
   const hasGroupConcurrency = groupConcurrency != null
   const hasMinPriority = minPriority != null
   const hasMaxPriority = maxPriority != null
@@ -2825,6 +2836,7 @@ export function fetchNextJob (options: FetchJobOptions, noSkipLocked = false): S
           )`
       : '',
     hasIgnoreGroups ? `(j.group_id IS NULL OR j.group_id <> ALL(${params.ignoreGroupsParam}))` : '',
+    hasAllowGroups ? `j.group_id = ANY(${params.allowGroupsParam})` : '',
     hasMinPriority ? `j.priority >= ${params.minPriorityParam}` : '',
     hasMaxPriority ? `j.priority <= ${params.maxPriorityParam}` : '',
     groupConcurrencyFilter

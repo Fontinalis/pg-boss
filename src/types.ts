@@ -1316,6 +1316,11 @@ export type WorkOptions = JobFetchOptions & JobPollingOptions & WorkConcurrencyO
 export interface FetchGroupConcurrencyOptions {
   groupConcurrency?: number | GroupConcurrencyConfig;
   ignoreGroups?: string[] | null;
+  /**
+   * Only fetch jobs whose group id is in this list. Jobs without a group are not fetched.
+   * @see https://pgboss.io/api/jobs#fetch-name-options
+   */
+  allowGroups?: string[] | null;
 }
 
 export type FetchOptions = JobFetchOptions & ConnectionOptions & FetchGroupConcurrencyOptions

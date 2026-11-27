@@ -500,6 +500,7 @@ function checkFetchArgs (name: string, options: any) {
   assert(!('includeMetadata' in options) || typeof options.includeMetadata === 'boolean', 'includeMetadata must be a boolean')
   assert(!('priority' in options) || typeof options.priority === 'boolean', 'priority must be a boolean')
   assert(!('ignoreStartAfter' in options) || typeof options.ignoreStartAfter === 'boolean', 'ignoreStartAfter must be a boolean')
+  assert(options.allowGroups == null || (Array.isArray(options.allowGroups) && options.allowGroups.every((group: any) => typeof group === 'string' && group.length > 0)), 'allowGroups must be an array of non-empty strings')
   validatePriorityRangeConfig(options)
 }
 

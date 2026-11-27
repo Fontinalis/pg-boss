@@ -104,6 +104,7 @@ export const fetchOptionsSchema = z.object({
   ignoreStartAfter: z.boolean().optional(),
   groupConcurrency: z.union([z.number(), groupConcurrencyConfigSchema]).optional(),
   ignoreGroups: z.array(z.string()).nullable().optional(),
+  allowGroups: z.array(z.string().min(1)).nullable().optional(),
   minPriority: z.number().int().optional(),
   maxPriority: z.number().int().optional(),
 }).refine(

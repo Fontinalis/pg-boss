@@ -465,6 +465,18 @@ Returns an array of jobs from a queue
 
     If `true`, jobs with a `startAfter` timestamp in the future will be fetched. Useful for fetching jobs immediately without waiting for a retry delay.
 
+  * `groupConcurrency`, int | object
+
+    Limits how many jobs of each group can be active across all nodes. Takes a number or `{ default, tiers }`, as in [`work()`](./workers#work-name-options-handler). Jobs without a group are not limited.
+
+  * `ignoreGroups`, string[]
+
+    If set, jobs in these groups are not fetched. Jobs without a group are still fetched. An empty list filters nothing.
+
+  * `allowGroups`, string[]
+
+    If set, only fetch jobs whose group id is in this list. Jobs without a group are not fetched. An empty list fetches nothing. With `ignoreGroups`, a job must be in `allowGroups` and not in `ignoreGroups`. `groupConcurrency` still limits the allowed groups.
+
   * `minPriority`, int
 
     If set, only fetch jobs with a priority greater than or equal to this value. If used together with `maxPriority`, `minPriority` must be less than or equal to `maxPriority`.
